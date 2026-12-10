@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة التحكم | رغيف نظيف</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F6F1E9;
+      --card: #FFFFFF;
+      --espresso: #332419;
+      --wheat: #AD6A2B;
+      --green: #1E8E5A;
+      --red: #C83E37;
+      --text: #2E2016;
+      --muted: #786658;
+      --border: rgba(51, 36, 25, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px 14px 90px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .wrap { width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 14px; }
+    .hidden { display: none !important; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--espresso);
+      color: #FFF8EE;
+      padding: 14px 16px;
+      border-radius: 18px;
+    }
+    .topbar h1 { font-size: 17px; font-weight: 800; }
+    .topbar-actions { display: flex; gap: 8px; }
+
+    .btn-sm {
+      background: rgba(255,255,255,0.14);
+      color: #FFF;
+      border: none;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 6px 20px rgba(51, 36, 25, 0.05);
+    }
+
+    .card h2 {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--espresso);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+    .field input, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #FCF9F5;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+    }
+    .field input:focus, .field textarea:focus { border-color: var(--wheat); background: #FFF; }
+    .field textarea { min-height: 78px; resize: vertical; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: #FAF5EE;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .toggle-row strong { font-size: 13.5px; color: var(--espresso); }
+    .toggle-row small { display: block; font-size: 11.5px; color: var(--muted); }
+
+    input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--wheat);
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--espresso);
+      color: #FFF;
+      border: none;
+      border-radius: 14px;
+      padding: 13px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-wheat {
+      background: var(--wheat);
+      color: #FFF;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .save-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(246, 241, 233, 0.94);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: center;
+      z-index: 50;
+    }
+    .save-bar .btn-primary { max-width: 540px; background: var(--green); }
+
+    .msg {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .msg.ok { background: rgba(30,142,90,0.14); color: var(--green); }
+    .msg.err { background: rgba(200,62,55,0.14); color: var(--red); }
+
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <h1>لوحة تحكم رغيف نظيف</h1>
+      <div class="topbar-actions">
+        <a href="./" target="_blank" class="btn-sm">فتح الموقع ↗</a>
+        <button id="logoutBtn" class="btn-sm hidden" onclick="logout()">خروج</button>
+      </div>
+    </div>
+
+    <div id="statusMsg" class="msg hidden"></div>
+
+    <!-- شاشة الربط (تُطلب مرة واحدة فقط على جهازك) -->
+    <section id="loginCard" class="card">
+      <h2>ربط اللوحة بحساب GitHub (مرة واحدة فقط)</h2>
+      <div class="row-2">
+        <div class="field">
+          <label>اسم حساب GitHub (Username)</label>
+          <input id="ghOwner" dir="ltr" placeholder="raghif-nadhif" />
+        </div>
+        <div class="field">
+          <label>اسم المستودع (Repository)</label>
+          <input id="ghRepo" dir="ltr" placeholder="raghif-nadhif.p" />
+        </div>
+      </div>
+      <div class="field">
+        <label>رمز الوصول السري (GitHub Token)</label>
+        <input id="ghToken" type="password" dir="ltr" placeholder="ghp_xxxxxxxxxxxx" />
+      </div>
+      <p class="hint">يتم حفظ الرمز بأمان داخل متصفح جهازك فقط حتى ما تضطر تدخله كل مرة.</p>
+      <button id="connectBtn" class="btn-primary" onclick="connectAndLoad()">دخول وتحميل بيانات الموقع</button>
+    </section>
+
+    <!-- نموذج التعديل -->
+    <div id="editor" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <section class="card">
+        <h2>الحالة والإعلان السريع</h2>
+        <div class="toggle-row">
+          <div>
+            <strong>المحل مفتوح الآن</strong>
+            <small>إذا طفيته يظهر للزبائن "مغلق حالياً" باللون الأحمر</small>
+          </div>
+          <input id="f_isOpen" type="checkbox" />
+        </div>
+        <div class="toggle-row">
+          <div>
+            <strong>تفعيل شريط إعلان/عرض مؤقت</strong>
+            <small>يظهر فوك الصفحة (مثل: وصل خبز حار الآن!)</small>
+          </div>
+          <input id="f_promoEnabled" type="checkbox" />
+        </div>
+        <div class="field">
+          <label>نص الإعلان المؤقت</label>
+          <input id="f_promoText" placeholder="🔥 عرض اليوم: توصيل مجاني للطلبات..." />
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>معلومات المحل والدوام</h2>
+        <div class="row-2">
+          <div class="field">
+            <label>اسم المشروع</label>
+            <input id="f_name" />
+          </div>
+          <div class="field">
+            <label>السطر التعريفي</label>
+            <input id="f_tagline" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>أوقات الدوام (مختصر بالأعلى)</label>
+            <input id="f_hoursShort" />
+          </div>
+          <div class="field">
+            <label>أوقات الدوام (بالتفصيل بالأسفل)</label>
+            <input id="f_hoursFull" />
+          </div>
+        </div>
+        <div class="field">
+          <label>العنوان المكتوب</label>
+          <input id="f_address" />
+        </div>
+        <div class="field">
+          <label>رابط اللوكيشن (Google Maps)</label>
+          <input id="f_mapsUrl" dir="ltr" />
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>الفيديو التعريفي</h2>
+        <div class="toggle-row">
+          <div>
+            <strong>إظهار قسم الفيديو بالصفحة</strong>
+            <small>تكدر تخفيه أو تظهره بأي وقت</small>
+          </div>
+          <input id="f_videoEnabled" type="checkbox" />
+        </div>
+        <div class="field">
+          <label>النص الصغير فوك الفيديو</label>
+          <input id="f_videoBadge" />
+        </div>
+        <div class="field">
+          <label>رفع فيديو حقيقي للمحل (MP4 — يفضل أقل من 15 ميجابايت)</label>
+          <input id="videoUploadInput" type="file" accept="video/mp4" />
+          <button id="uploadVideoBtn" class="btn-wheat" onclick="uploadVideo()">رفع وتبديل الفيديو الآن</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>الاتصال وروابط السوشيال ميديا</h2>
+        <div class="field">
+          <label>رقم الهاتف والواتساب (مع المفتاح)</label>
+          <input id="f_phone" dir="ltr" />
+        </div>
+        <div class="field">
+          <label>رسالة الواتساب الجاهزة</label>
+          <input id="f_waMessage" />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>يوزر Instagram</label>
+            <input id="f_igHandle" dir="ltr" />
+          </div>
+          <div class="field">
+            <label>رابط Instagram</label>
+            <input id="f_igUrl" dir="ltr" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>يوزر TikTok</label>
+            <input id="f_ttHandle" dir="ltr" />
+          </div>
+          <div class="field">
+            <label>رابط TikTok</label>
+            <input id="f_ttUrl" dir="ltr" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>اسم صفحة Facebook</label>
+            <input id="f_fbHandle" />
+          </div>
+          <div class="field">
+            <label>رابط Facebook (اتركه فارغ لإخفائه)</label>
+            <input id="f_fbUrl" dir="ltr" placeholder="https://facebook.com/..." />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>قسم "عن المحل"</h2>
+        <div class="field">
+          <label>العنوان الفرعي</label>
+          <input id="f_aboutShort" />
+        </div>
+        <div class="field">
+          <label>النبذة الكاملة</label>
+          <textarea id="f_aboutLong"></textarea>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="saveBar" class="save-bar hidden">
+    <button id="saveBtn" class="btn-primary" onclick="saveData()">حفظ ونشر التعديلات على الموقع</button>
+  </div>
+
+  <script>
+    const DEFAULT_DATA = {
+      name: "رغيف نظيف",
+      tagline: "خبز الحبة الكاملة",
+      isOpen: true,
+      hoursShort: "3:00 – 8:00 مساءً",
+      hoursFull: "يومياً من 3:00 عصراً – 8:00 مساءً",
+      promoEnabled: false,
+      promoText: "",
+      videoEnabled: true,
+      videoBadge: "فيديو تعريفي • من الفرن",
+      videoFile: "video.mp4",
+      phone: "+964 750 920 0342",
+      waMessage: "مرحباً، أريد أستفسر عن خبز رغيف نظيف",
+      mapsUrl: "https://maps.app.goo.gl/JkTtU12jtez33ZsSA?g_st=ic",
+      address: "هفلان - مقابل الأسايش - قبل نهاية الشارع المؤدي إلى طريق كوية",
+      igUrl: "https://www.instagram.com/raghif.nadhif?dmpr=MTg1bXdiZ3VzNHYzaQ%3D%3D&utm_source=qr",
+      igHandle: "@raghif.nadhif",
+      ttUrl: "https://www.tiktok.com/@raghef_22?_r=1&_t=ZS-9C6yNojmld3",
+      ttHandle: "@raghef_22",
+      fbUrl: "",
+      fbHandle: "رغيف نظيف",
+      aboutShort: "خبز صحي للمُعافى والمريض — اضغط للمزيد",
+      aboutLong: "في رغيف نظيف نخبز يومياً خبز الحبة الكاملة الطبيعي بأعلى معايير النظافة والجودة، ليكون خياراً صحياً ومغذياً يناسب المُعافى والمريض على حدٍّ سواء."
+    };
+
+    let currentSha = null;
+
+    function showMsg(text, isErr = false) {
+      const el = document.getElementById('statusMsg');
+      el.textContent = text;
+      el.className = `msg ${isErr ? 'err' : 'ok'}`;
+      el.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function base64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\n/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let bin = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(bin);
+    }
+
+    // تعبئة اسم الحساب والمستودع تلقائياً من رابط الموقع
+    (function autoDetectRepo() {
+      const saved = JSON.parse(localStorage.getItem('raghif_admin_cfg') || '{}');
+      let owner = saved.owner || '';
+      let repo = saved.repo || '';
+      if (!owner && location.hostname.endsWith('.github.io')) {
+        owner = location.hostname.replace('.github.io', '');
+        const seg = location.pathname.split('/').filter(Boolean)[0];
+        repo = (seg && !seg.endsWith('.html')) ? seg : `${owner}.github.io`;
+      }
+      document.getElementById('ghOwner').value = owner;
+      document.getElementById('ghRepo').value = repo;
+      if (saved.token) {
+        document.getElementById('ghToken').value = saved.token;
+        connectAndLoad();
+      }
+    })();
+
+    function getCfg() {
+      return {
+        owner: document.getElementById('ghOwner').value.trim(),
+        repo: document.getElementById('ghRepo').value.trim(),
+        token: document.getElementById('ghToken').value.trim()
+      };
+    }
+
+    function fillForm(d) {
+      const data = { ...DEFAULT_DATA, ...d };
+      document.getElementById('f_isOpen').checked = !!data.isOpen;
+      document.getElementById('f_promoEnabled').checked = !!data.promoEnabled;
+      document.getElementById('f_promoText').value = data.promoText || '';
+      document.getElementById('f_name').value = data.name || '';
+      document.getElementById('f_tagline').value = data.tagline || '';
+      document.getElementById('f_hoursShort').value = data.hoursShort || '';
+      document.getElementById('f_hoursFull').value = data.hoursFull || '';
+      document.getElementById('f_address').value = data.address || '';
+      document.getElementById('f_mapsUrl').value = data.mapsUrl || '';
+      document.getElementById('f_videoEnabled').checked = data.videoEnabled !== false;
+      document.getElementById('f_videoBadge').value = data.videoBadge || '';
+      document.getElementById('f_phone').value = data.phone || '';
+      document.getElementById('f_waMessage').value = data.waMessage || '';
+      document.getElementById('f_igHandle').value = data.igHandle || '';
+      document.getElementById('f_igUrl').value = data.igUrl || '';
+      document.getElementById('f_ttHandle').value = data.ttHandle || '';
+      document.getElementById('f_ttUrl').value = data.ttUrl || '';
+      document.getElementById('f_fbHandle').value = data.fbHandle || '';
+      document.getElementById('f_fbUrl').value = data.fbUrl || '';
+      document.getElementById('f_aboutShort').value = data.aboutShort || '';
+      document.getElementById('f_aboutLong').value = data.aboutLong || '';
+    }
+
+    function collectForm() {
+      return {
+        name: document.getElementById('f_name').value.trim(),
+        tagline: document.getElementById('f_tagline').value.trim(),
+        isOpen: document.getElementById('f_isOpen').checked,
+        hoursShort: document.getElementById('f_hoursShort').value.trim(),
+        hoursFull: document.getElementById('f_hoursFull').value.trim(),
+        promoEnabled: document.getElementById('f_promoEnabled').checked,
+        promoText: document.getElementById('f_promoText').value.trim(),
+        videoEnabled: document.getElementById('f_videoEnabled').checked,
+        videoBadge: document.getElementById('f_videoBadge').value.trim(),
+        videoFile: "video.mp4",
+        phone: document.getElementById('f_phone').value.trim(),
+        waMessage: document.getElementById('f_waMessage').value.trim(),
+        mapsUrl: document.getElementById('f_mapsUrl').value.trim(),
+        address: document.getElementById('f_address').value.trim(),
+        igHandle: document.getElementById('f_igHandle').value.trim(),
+        igUrl: document.getElementById('f_igUrl').value.trim(),
+        ttHandle: document.getElementById('f_ttHandle').value.trim(),
+        ttUrl: document.getElementById('f_ttUrl').value.trim(),
+        fbHandle: document.getElementById('f_fbHandle').value.trim(),
+        fbUrl: document.getElementById('f_fbUrl').value.trim(),
+        aboutShort: document.getElementById('f_aboutShort').value.trim(),
+        aboutLong: document.getElementById('f_aboutLong').value.trim()
+      };
+    }
+
+    async function connectAndLoad() {
+      const cfg = getCfg();
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        return showMsg('يرجى ملء اسم الحساب واسم المستودع والرمز السري', true);
+      }
+      const btn = document.getElementById('connectBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري الاتصال...';
+
+      try {
+        // تحقق من صحة الرمز والمستودع
+        const repoRes = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}`, {
+          headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json' }
+        });
+        if (!repoRes.ok) throw new Error('تأكد من اسم الحساب واسم المستودع وصلاحية الرمز (repo)');
+
+        localStorage.setItem('raghif_admin_cfg', JSON.stringify(cfg));
+
+        // جلب data.json إن وجد
+        const fileRes = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/data.json?t=${Date.now()}`, {
+          headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json' }
+        });
+
+        if (fileRes.ok) {
+          const json = await fileRes.json();
+          currentSha = json.sha;
+          fillForm(JSON.parse(base64ToUtf8(json.content)));
+        } else {
+          currentSha = null;
+          fillForm(DEFAULT_DATA);
+        }
+
+        document.getElementById('loginCard').classList.add('hidden');
+        document.getElementById('editor').classList.remove('hidden');
+        document.getElementById('saveBar').classList.remove('hidden');
+        document.getElementById('logoutBtn').classList.remove('hidden');
+        showMsg('تم الاتصال بنجاح — يمكنك التعديل الآن');
+      } catch (err) {
+        showMsg(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'دخول وتحميل بيانات الموقع';
+      }
+    }
+
+    async function saveData() {
+      const cfg = getCfg();
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري الحفظ والنشر...';
+
+      try {
+        const body = {
+          message: 'تحديث بيانات الموقع من لوحة التحكم',
+          content: utf8ToBase64(JSON.stringify(collectForm(), null, 2))
+        };
+        if (currentSha) body.sha = currentSha;
+
+        const res = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/data.json`, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${cfg.token}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'فشل الحفظ');
+
+        currentSha = data.content.sha;
+        showMsg('✅ تم الحفظ بنجاح! التعديل ينزل بالموقع خلال دقيقة وحدة.');
+      } catch (err) {
+        showMsg('خطأ بالحفظ: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'حفظ ونشر التعديلات على الموقع';
+      }
+    }
+
+    async function uploadVideo() {
+      const file = document.getElementById('videoUploadInput').files[0];
+      if (!file) return showMsg('اختر ملف فيديو MP4 أولاً', true);
+      if (file.size > 20 * 1024 * 1024) return showMsg('حجم الفيديو كبير، ضغطه لأقل من 20 ميجابايت حتى يفتح بسرعة للزبائن', true);
+
+      const cfg = getCfg();
+      const btn = document.getElementById('uploadVideoBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري رفع الفيديو...';
+
+      try {
+        let vidSha = null;
+        const check = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/video.mp4`, {
+          headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json' }
+        });
+        if (check.ok) vidSha = (await check.json()).sha;
+
+        const buffer = await file.arrayBuffer();
+        const body = {
+          message: 'تحديث الفيديو التعريفي من لوحة التحكم',
+          content: arrayBufferToBase64(buffer)
+        };
+        if (vidSha) body.sha = vidSha;
+
+        const res = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/video.mp4`, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${cfg.token}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error('تعذر رفع الفيديو، تأكد من حجمه وصلاحية الرمز');
+        showMsg('✅ تم رفع الفيديو بنجاح! سيظهر بالموقع خلال دقيقة.');
+      } catch (err) {
+        showMsg(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'رفع وتبديل الفيديو الآن';
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('raghif_admin_cfg');
+      location.reload();
+    }
+  </script>
+</body>
+</html>
